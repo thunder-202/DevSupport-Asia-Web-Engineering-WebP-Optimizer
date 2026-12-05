@@ -37,7 +37,8 @@ import {
   MapPin,
   Pencil,
   Sun,
-  Moon
+  Moon,
+  Link2
 } from 'lucide-react';
 import darkInfraBg from '@/src/assets/images/dark_infra_bg_1793338562027.jpg';
 import realUserFace from '@/src/assets/images/real_user_face_centered.png';
@@ -50,6 +51,7 @@ import {
 } from '@/src/data/projectsData';
 import { normalizeGithubUrl, getGithubDisplay, normalizeWebUrl } from '@/src/utils/github';
 import PortfolioShowcaseGrid from '@/src/components/PortfolioShowcaseGrid';
+import TermsOfServicePage from '@/src/components/TermsOfServicePage';
 
 export type { PortfolioItem };
 
@@ -76,7 +78,72 @@ const computeProjectsSignature = (items: PortfolioItem[]) =>
     )
     .join('|');
 
+const normalizePathname = (pathname: string) => {
+  const trimmed = pathname.replace(/\/+$/, '');
+  return trimmed || '/';
+};
+
+const PRIVACY_POLICY_URL = 'https://www.devsupport.asia/#Privacy&Policy';
+
+const isPrivacyPolicyHash = (hash: string) => {
+  const raw = hash.replace(/^#/, '');
+  try {
+    const decoded = decodeURIComponent(raw).trim().toLowerCase();
+    return decoded === 'privacy&policy' || decoded === 'privacy & policy';
+  } catch {
+    const cleaned = raw.trim().toLowerCase();
+    return cleaned === 'privacy&policy' || cleaned === 'privacy & policy';
+  }
+};
+
 export default function App() {
+  const [currentPath, setCurrentPath] = useState<string>(() =>
+    normalizePathname(window.location.pathname)
+  );
+  const isTermsPage = currentPath === '/terms';
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(normalizePathname(window.location.pathname));
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateToTerms = (e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    if (normalizePathname(window.location.pathname) !== '/terms') {
+      window.history.pushState({}, '', '/terms');
+      setCurrentPath('/terms');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const navigateToHome = (hash?: string) => {
+    const targetUrl = hash ? `/${hash.startsWith('#') ? hash : `#${hash}`}` : '/';
+    window.history.pushState({}, '', targetUrl);
+    setCurrentPath('/');
+    if (hash) {
+      const targetId = hash.replace(/^#/, '');
+      window.setTimeout(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const handleChromeHashClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (!isTermsPage) return;
+    const anchor = (e.target as HTMLElement).closest('a[href^="#"]') as HTMLAnchorElement | null;
+    if (!anchor) return;
+    const hash = anchor.getAttribute('href');
+    if (hash && hash.startsWith('#')) {
+      e.preventDefault();
+      navigateToHome(hash);
+    }
+  };
+
   // Converter States
   const [quality, setQuality] = useState<number>(85);
   const [currentFile, setCurrentFile] = useState<File | null>(null);
@@ -163,7 +230,9 @@ export default function App() {
   const [editError, setEditError] = useState<string>('');
 
   // Privacy & Policy Modal
-  const [policyModalOpen, setPolicyModalOpen] = useState<boolean>(false);
+  const [policyModalOpen, setPolicyModalOpen] = useState<boolean>(() =>
+    isPrivacyPolicyHash(window.location.hash)
+  );
 
   // Deployment & Backup Modal
   const [backupModalOpen, setBackupModalOpen] = useState<boolean>(false);
@@ -254,8 +323,17 @@ export default function App() {
     };
   }, []);
 
-  // Handle ESC key to exit modals
+  // Handle hash navigation to #Privacy & Policy and ESC key to exit modals
   useEffect(() => {
+    const handleHashChange = () => {
+      if (isPrivacyPolicyHash(window.location.hash)) {
+        if (normalizePathname(window.location.pathname) !== '/') {
+          setCurrentPath('/');
+        }
+        setPolicyModalOpen(true);
+      }
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setLightboxItem(null);
@@ -266,8 +344,12 @@ export default function App() {
         setPolicyModalOpen(false);
       }
     };
+    window.addEventListener('hashchange', handleHashChange);
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const showToast = (msg: string) => {
@@ -362,16 +444,32 @@ export default function App() {
 
   const copyText = (text: string, keyName: string) => {
     if (!text) return;
-    navigator.clipboard.writeText(text).then(
-      () => {
-        setCopiedKey(keyName);
-        showToast(`Copied ${keyName} to clipboard!`);
-        setTimeout(() => setCopiedKey(null), 2000);
-      },
-      () => {
+    const onCopied = () => {
+      setCopiedKey(keyName);
+      showToast(`Copied ${keyName} to clipboard!`);
+      setTimeout(() => setCopiedKey(null), 2000);
+    };
+    const fallbackCopy = () => {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        onCopied();
+      } catch {
         showToast('Could not copy to clipboard.');
       }
-    );
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onCopied, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
   };
 
   const syncProjectsWithAuth = async (
@@ -689,7 +787,10 @@ export default function App() {
       </div>
 
       {/* Header Navigation */}
-      <header className="sticky top-0 z-40 glass-nav border-b border-[var(--border-subtle)] backdrop-blur-md transition-colors duration-200">
+      <header
+        onClick={handleChromeHashClick}
+        className="sticky top-0 z-40 glass-nav border-b border-[var(--border-subtle)] backdrop-blur-md transition-colors duration-200"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 rounded-[12px] bg-[#F7F7F7] border border-[var(--border-gold)] relative overflow-hidden shadow-[var(--card-shadow)] shrink-0">
@@ -826,6 +927,10 @@ export default function App() {
 
       {/* Main Content Stream */}
       <main className="flex-grow">
+        {isTermsPage ? (
+          <TermsOfServicePage onNavigateHome={navigateToHome} />
+        ) : (
+          <>
         {/* Hero Section */}
         <section id="about" className="relative overflow-hidden py-20 sm:py-28 px-4 sm:px-6 lg:px-8">
           {/* Calm, minimal radial-masked background dot matrix & ambient glow (Hero only) */}
@@ -1722,10 +1827,15 @@ export default function App() {
             </div>
           </div>
         </section>
+          </>
+        )}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[var(--border-subtle)] py-4 sm:py-5 text-center sm:text-left text-xs text-[var(--text-secondary)] bg-[var(--bg-surface)] transition-colors duration-200">
+      <footer
+        onClick={handleChromeHashClick}
+        className="border-t border-[var(--border-subtle)] py-4 sm:py-5 text-center sm:text-left text-xs text-[var(--text-secondary)] bg-[var(--bg-surface)] transition-colors duration-200"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4">
           <p className="leading-snug">&copy; 2026 devsupport.asia. All rights reserved. Professional Web Engineering Services.</p>
           <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-5 gap-y-1.5 text-[var(--text-secondary)]">
@@ -1741,6 +1851,13 @@ export default function App() {
               <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-gold)]" />
               Privacy &amp; Policy
             </button>
+            <a
+              href="/terms"
+              onClick={navigateToTerms}
+              className="hover:text-[var(--text-primary)] transition-colors"
+            >
+              Terms of Service
+            </a>
           </div>
         </div>
       </footer>
@@ -2423,10 +2540,42 @@ export default function App() {
                   <ShieldCheck className="w-5 h-5 text-[var(--accent-gold)]" />
                 </div>
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] leading-tight tracking-[-0.02em]">
-                    DevSupport Asia — Terms of Service, Business Policies &amp; Privacy Notice
+                  <h3 className="text-base sm:text-lg font-bold text-[var(--text-primary)] leading-tight tracking-[-0.02em] flex flex-wrap items-center gap-2.5">
+                    <a
+                      href={PRIVACY_POLICY_URL}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        copyText(PRIVACY_POLICY_URL, 'Privacy & Policy link');
+                      }}
+                      className="hover:text-[var(--text-gold)] transition-colors underline decoration-[var(--border-gold)] underline-offset-4"
+                      title={PRIVACY_POLICY_URL}
+                    >
+                      DevSupport Asia — Privacy &amp; Policy
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => copyText(PRIVACY_POLICY_URL, 'Privacy & Policy link')}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle-hover)] border border-[var(--border-subtle)] hover:border-[var(--border-gold)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                      title={`Copy link: ${PRIVACY_POLICY_URL}`}
+                    >
+                      {copiedKey === 'Privacy & Policy link' ? (
+                        <>
+                          <Check className="w-3 h-3 text-[var(--text-emerald)]" />
+                          <span className="text-[var(--text-emerald)] font-semibold">Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Link2 className="w-3 h-3 text-[var(--accent-gold)]" />
+                          <span>Copy link</span>
+                        </>
+                      )}
+                    </button>
                   </h3>
                   <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-[var(--text-secondary)]">
+                    <span className="px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-gold)] font-mono text-[var(--text-gold-strong)] font-semibold">
+                      Version 1.0.2
+                    </span>
+                    <span>&bull;</span>
                     <span className="px-2 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] font-mono text-[var(--text-gold-strong)]">
                       Effective Date: November 2026
                     </span>
@@ -2458,148 +2607,174 @@ export default function App() {
 
             {/* Modal Body - Scrollable */}
             <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed bg-[var(--bg-surface)]">
-              {/* Part 1 */}
-              <div className="space-y-4">
+              {/* Part A */}
+              <div className="space-y-3">
                 <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold)] text-xs font-bold uppercase tracking-wider">
-                  Part 1: Terms of Service &amp; Business Operations
+                  Part A — Engagement &amp; Scope
                 </div>
-
-                <div className="space-y-2 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                  <h4 className="text-[var(--text-primary)] font-bold text-sm sm:text-base flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] flex items-center justify-center text-xs font-mono font-bold">1</span>
-                    Scope of Work &amp; Project Onboarding
-                  </h4>
-                  <p className="text-[var(--text-secondary)] text-xs sm:text-sm pl-8">
-                    DevSupport Asia provides custom web development, UI/UX design, WebGL/Three.js interactivity, performance optimization, and managed web infrastructure services. All project engagements begin with initial consultation and requirement alignment.
-                  </p>
-                </div>
-
-                <div className="space-y-2 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                  <h4 className="text-[var(--text-primary)] font-bold text-sm sm:text-base flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] flex items-center justify-center text-xs font-mono font-bold">2</span>
-                    Pricing, Mockup Confirmation &amp; Payment Terms
-                  </h4>
-                  <div className="space-y-2 text-xs sm:text-sm text-[var(--text-secondary)] pl-8">
-                    <p>
-                      <strong className="text-[var(--text-primary)]">Initial Deposit:</strong> Once the initial design mockup or project architecture is presented and confirmed by the client, a 50% deposit is required before full-scale development and staging begin.
-                    </p>
-                    <p>
-                      <strong className="text-[var(--text-primary)]">Final Balance:</strong> The remaining 50% balance must be settled upon final client review and approval prior to live production transfer.
-                    </p>
-                    <p>
-                      <strong className="text-[var(--text-primary)]">Refund Policy:</strong> Once full ownership and files are transferred to the client, payments are non-refundable.
-                    </p>
-                    <p>
-                      <strong className="text-[var(--text-primary)]">Design Licensing &amp; Purchases:</strong> If a client wishes to purchase or adapt any existing UI layout or portfolio design showcased on devsupport.asia, they must initiate direct contact with DevSupport Asia via the official email or WhatsApp details provided in our contact section.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                  <h4 className="text-[var(--text-primary)] font-bold text-sm sm:text-base flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] flex items-center justify-center text-xs font-mono font-bold">3</span>
-                    Rapid Deployment &amp; Handover Guarantee
-                  </h4>
-                  <div className="space-y-2 text-xs sm:text-sm text-[var(--text-secondary)] pl-8">
-                    <p>
-                      <strong className="text-[var(--text-gold-strong)]">12-Hour Deployment Window:</strong> Upon final payment confirmation and client greenlight, DevSupport Asia commits to transferring full ownership, hosting configuration, and live site deployment within less than 12 hours.
-                    </p>
-                    <p>
-                      <strong className="text-[var(--text-primary)]">Ownership Transfer:</strong> Full rights to custom codebase, assets, and configured files belong to the client upon completion of payment.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-2 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                  <h4 className="text-[var(--text-primary)] font-bold text-sm sm:text-base flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] flex items-center justify-center text-xs font-mono font-bold">4</span>
-                    Managed Hosting, Support &amp; Emergency Recovery (Bundled Package)
-                  </h4>
-                  <div className="space-y-2 text-xs sm:text-sm text-[var(--text-secondary)] pl-8">
-                    <p>
-                      <strong className="text-[var(--text-primary)]">Unified All-in-One Package:</strong> Our project packages strictly integrate custom web development alongside our mandatory Managed Hosting &amp; Support infrastructure. Though listed as descriptive line items, they form a single, non-severable service package upon purchase.
-                    </p>
-                    <p>
-                      <strong className="text-[var(--text-gold-strong)]">6-Hour Emergency System Restoration:</strong> If a client website experiences an unexpected outage, system break, or critical technical failure, the client should send an immediate email notification to DevSupport Asia support. DevSupport Asia guarantees active intervention to resolve the issue and restore the site to a fully functional live state within 6 hours of receiving the report.
-                    </p>
-                    <p>
-                      <strong className="text-[var(--text-primary)]">Monthly Infrastructure Retainer:</strong> To ensure peak loading speed, continuous security monitoring, high-availability uptime, and performance maintenance, clients must maintain the recurring monthly Managed Hosting &amp; Support fee.
-                    </p>
-                    <p>
-                      <strong className="text-[var(--text-rose)]">Service Interruption Notice:</strong> If the monthly Managed Hosting &amp; Support fee is unpaid or delinquent, DevSupport Asia cannot continue maintaining, securing, or hosting the website online. Unmaintained instances will be temporarily suspended or offline by the following monthly cycle.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Part 2 */}
-              <div className="space-y-4 pt-2">
-                <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold)] text-xs font-bold uppercase tracking-wider">
-                  Part 2: Privacy Policy
-                </div>
-
-                <div className="space-y-2 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                  <h4 className="text-[var(--text-primary)] font-bold text-sm sm:text-base flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] flex items-center justify-center text-xs font-mono font-bold">1</span>
-                    Information Collection
-                  </h4>
-                  <div className="space-y-1.5 text-xs sm:text-sm text-[var(--text-secondary)] pl-8">
-                    <p>We collect minimal personal details necessary for processing service requests, executing project contracts, and delivering technical support. This includes:</p>
-                    <ul className="list-disc pl-5 space-y-1 text-[var(--text-secondary)]">
-                      <li>Contact details (Name, Email Address, WhatsApp/Phone Number).</li>
-                      <li>Billing, domain credentials, and technical project assets.</li>
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="space-y-2 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                  <h4 className="text-[var(--text-primary)] font-bold text-sm sm:text-base flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] flex items-center justify-center text-xs font-mono font-bold">2</span>
-                    Use of Information
-                  </h4>
-                  <div className="space-y-1.5 text-xs sm:text-sm text-[var(--text-secondary)] pl-8">
-                    <p>Collected information is used exclusively to:</p>
-                    <ul className="list-disc pl-5 space-y-1 text-[var(--text-secondary)]">
-                      <li>Communicate regarding project deliverables, mockups, and handover schedules.</li>
-                      <li>Provision, maintain, and bill for Managed Hosting &amp; Support services.</li>
-                      <li>Provide technical assistance and respond to emergency restoration requests made via our official channels.</li>
-                    </ul>
-                  </div>
-                </div>
-
-                <div className="space-y-2 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-                  <h4 className="text-[var(--text-primary)] font-bold text-sm sm:text-base flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-md bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] flex items-center justify-center text-xs font-mono font-bold">3</span>
-                    Data Protection &amp; Confidentiality
-                  </h4>
-                  <p className="text-[var(--text-secondary)] text-xs sm:text-sm pl-8">
-                    DevSupport Asia enforces strict access controls. Client credentials, API keys, source codes, and communication logs are never sold, rented, or shared with unauthorized third parties.
-                  </p>
-                </div>
-              </div>
-
-              {/* Part 3 */}
-              <div className="space-y-4 pt-2">
-                <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold-strong)] text-xs font-bold uppercase tracking-wider">
-                  Part 3: Contact &amp; Direct Inquiries
-                </div>
-
-                <div className="p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2 text-xs sm:text-sm text-[var(--text-secondary)]">
+                <div className="space-y-3 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
                   <p>
-                    For project consultations, mockup approvals, hosting management, emergency site recovery, or custom design purchases, reach out directly through our official points of contact:
+                    <strong className="text-[var(--text-primary)]">Rule 1.</strong> DevSupport Asia provides custom web development, UI/UX design, WebGL/Three.js interactivity, performance optimization, and managed web infrastructure services.
                   </p>
-                  <div className="pt-1 space-y-1.5 pl-2 font-mono text-xs">
-                    <div className="flex items-center gap-2 text-[var(--text-gold)]">
-                      <span className="font-bold text-[var(--text-primary)] font-sans">Official Website:</span>
-                      <a href="https://www.devsupport.asia/" target="_blank" rel="noreferrer" className="underline hover:text-[var(--text-primary)]">
-                        https://www.devsupport.asia/
-                      </a>
-                    </div>
-                    <div className="flex items-center gap-2 text-[var(--text-secondary)]">
-                      <span className="font-bold text-[var(--text-primary)] font-sans">Direct Channels:</span>
-                      <span>Email / WhatsApp (accessible via the contact section on devsupport.asia)</span>
-                    </div>
-                  </div>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 2.</strong> Every engagement begins with consultation and written requirement alignment. A project is considered &quot;opened&quot; only after the client confirms the initial mockup or project architecture in writing (email or WhatsApp).
+                  </p>
+                </div>
+              </div>
+
+              {/* Part B */}
+              <div className="space-y-3">
+                <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold)] text-xs font-bold uppercase tracking-wider">
+                  Part B — Advance Payment Rule
+                </div>
+                <div className="space-y-3 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 3.</strong> After the client confirms the mockup or architecture, an advance payment of 50% of the total project fee is required before full-scale development and staging begin.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 4.</strong> A payment is considered received only when the funds have actually cleared and been credited to DevSupport Asia&apos;s Payoneer account. A Payoneer &quot;payment initiated&quot; or &quot;processing&quot; notification is not payment confirmation.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 5.</strong> DevSupport Asia is not obligated to begin development, reserve scheduling, or allocate resources until the advance payment has cleared under Rule 4. If the advance payment has not cleared within 7 days of mockup confirmation, DevSupport Asia may release the project slot.
+                  </p>
+                </div>
+              </div>
+
+              {/* Part C */}
+              <div className="space-y-3">
+                <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold)] text-xs font-bold uppercase tracking-wider">
+                  Part C — Final Payment &amp; Ownership
+                </div>
+                <div className="space-y-3 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 6.</strong> The remaining 50% balance is due upon final client review and approval, and before live production transfer.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 7.</strong> Full ownership of the custom codebase, assets, and configured files transfers to the client only after the final balance has cleared under Rule 4.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 8.</strong> If the final balance is overdue by more than 7 days after final approval, DevSupport Asia may suspend delivery and retain all files and code until payment clears. Ownership does not transfer during suspension.
+                  </p>
+                </div>
+              </div>
+
+              {/* Part D */}
+              <div className="space-y-3">
+                <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold)] text-xs font-bold uppercase tracking-wider">
+                  Part D — Refund Rules
+                </div>
+                <div className="space-y-3 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 9.</strong> The advance payment is non-refundable once development work has commenced, because it reserves scheduling and development capacity.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 10.</strong> If the client cancels before development work commences, the advance payment is refunded in full, minus any third-party fees actually incurred.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 11.</strong> Once ownership and files have been transferred under Rule 7, all payments are non-refundable.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 12.</strong> If DevSupport Asia cannot deliver the agreed scope for reasons within its control, the client is entitled to a refund of amounts paid for undelivered work, calculated in proportion to the work completed.
+                  </p>
+                </div>
+              </div>
+
+              {/* Part E */}
+              <div className="space-y-3">
+                <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold)] text-xs font-bold uppercase tracking-wider">
+                  Part E — Delivery &amp; Handover Timing
+                </div>
+                <div className="space-y-3 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 13.</strong> The 12-hour deployment clock starts only when (a) the final balance has cleared under Rule 4, and (b) the client has given written greenlight. Within that window DevSupport Asia transfers ownership, configures hosting, and deploys the live site.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 14.</strong> The 6-hour emergency restoration clock starts when the client sends an emergency notice to DevSupport Asia&apos;s official support channel (email or WhatsApp as listed on the website). Within that window DevSupport Asia intervenes and works to restore the site to a functional live state.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 15.</strong> Both clocks in Rules 13 and 14 are paused by circumstances outside DevSupport Asia&apos;s control, including third-party hosting outages, domain registrar failures, and client-side delays in providing access or approvals.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 16.</strong> Time commitments in Rules 13 and 14 apply to projects on an active Managed Hosting &amp; Support subscription under Part F.
+                  </p>
+                </div>
+              </div>
+
+              {/* Part F */}
+              <div className="space-y-3">
+                <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold)] text-xs font-bold uppercase tracking-wider">
+                  Part F — Managed Hosting &amp; Support Retainer
+                </div>
+                <div className="space-y-3 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 17.</strong> Project packages integrate custom development with mandatory Managed Hosting &amp; Support infrastructure as a single, non-severable service package.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 18.</strong> The recurring monthly Managed Hosting &amp; Support fee must be maintained to keep the site hosted, secured, monitored, and performance-maintained.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 19.</strong> If the monthly fee is unpaid or delinquent, DevSupport Asia cannot continue hosting or securing the site. Unmaintained instances will be suspended or taken offline by the following monthly cycle.
+                  </p>
+                </div>
+              </div>
+
+              {/* Part G */}
+              <div className="space-y-3">
+                <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold)] text-xs font-bold uppercase tracking-wider">
+                  Part G — Data &amp; Privacy
+                </div>
+                <div className="space-y-3 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 20.</strong> What we collect. Contact details (name, email, WhatsApp/phone); billing and payment references; technical project assets (domain credentials, API keys, source files); and communication logs.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 21.</strong> Why we collect it. Contact details — to communicate about projects and handover. Billing references — to invoice and confirm payments. Technical assets — to build, deploy, and maintain the project. Communication logs — to provide support and resolve disputes.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 22.</strong> Payment data. Payments are processed through third-party providers, including Payoneer. We do not store full card or bank details ourselves; those providers process data under their own privacy policies, which clients should review.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 23.</strong> Sharing. We do not sell, rent, or trade personal information. We share data only with payment processors, hosting/infrastructure providers, and authorities where required by law.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 24.</strong> Retention. Project and billing records are kept for the service relationship, plus any warranty period and the period required for legal and accounting purposes, after which they are deleted or anonymized.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 25.</strong> Security. Access controls and reasonable technical safeguards apply. Credentials, API keys, source code, and communication logs are restricted to authorized personnel.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 26.</strong> International transfers. Because we serve international clients and use third-party providers, information may be transferred to and processed in countries other than the client&apos;s. Reasonable steps are taken to keep such transfers protected.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 27.</strong> Client rights. Clients may request access to, correction of, or deletion of their personal information through the contact section of the website. Requests are answered within a reasonable timeframe.
+                  </p>
+                </div>
+              </div>
+
+              {/* Part H */}
+              <div className="space-y-3">
+                <div className="inline-block px-3 py-1 rounded-[8px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-gold)] text-xs font-bold uppercase tracking-wider">
+                  Part H — General
+                </div>
+                <div className="space-y-3 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 28.</strong> Cookies. The website may use cookies or analytics tools; clients can control cookies through browser settings.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 29.</strong> Changes. This policy may be updated; material changes are posted on this page with a revised effective date.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 30.</strong> Contact. For project, payment, hosting, emergency, or privacy inquiries, use the email or WhatsApp details in the contact section of{' '}
+                    <a
+                      href="https://www.devsupport.asia/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-[var(--text-gold)] hover:text-[var(--text-primary)] underline transition-colors"
+                    >
+                      https://www.devsupport.asia/
+                    </a>
+                    .
+                  </p>
                 </div>
               </div>
             </div>
@@ -2607,7 +2782,7 @@ export default function App() {
             {/* Modal Footer */}
             <div className="px-6 sm:px-8 py-5 border-t border-[var(--border-subtle)] bg-[var(--bg-subtle)] flex items-center justify-between gap-3">
               <span className="text-[11px] text-[var(--text-muted)] font-mono">
-                devsupport.asia &bull; Formal Business Agreement
+                devsupport.asia &bull; Version 1.0.2 &bull; Formal Business Agreement
               </span>
               <button
                 type="button"
