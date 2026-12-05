@@ -223,7 +223,18 @@ export default function TermsOfServicePage({ onNavigateHome }: TermsOfServicePag
             <div className="space-y-2.5 text-sm text-[var(--text-secondary)] leading-relaxed">
               <p>8.1 What we collect — Contact details, billing and payment references, technical project assets, and communication logs.</p>
               <p>8.2 Why we collect it — To communicate about projects, invoice and confirm payments, build/deploy/maintain projects, and provide support and resolve disputes.</p>
-              <p>8.3 Payment data — Payments are processed via third-party providers including Payoneer; we do not store full card or bank details. [Link: Payoneer privacy policy]</p>
+              <p>
+                8.3 Payment data — Payments are processed via third-party providers including Payoneer; we do not store full card or bank details.{' '}
+                <a
+                  href="https://www.payoneer.com/legal/privacy-policy/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[var(--text-gold)] hover:text-[var(--text-primary)] underline transition-colors"
+                >
+                  Payoneer privacy policy
+                </a>
+                .
+              </p>
               <p>8.4 Sharing — We do not sell, rent, or trade personal information. We share only with payment processors, hosting providers, and authorities where required by law.</p>
               <p>8.5 Retention — Records are kept for the service relationship plus warranty and legal/accounting periods, then deleted or anonymized.</p>
               <p>8.6 Security — Access controls and reasonable technical safeguards apply; credentials, keys, code, and logs are restricted to authorized personnel.</p>
