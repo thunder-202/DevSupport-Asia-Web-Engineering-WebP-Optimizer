@@ -96,35 +96,47 @@ const isPrivacyPolicyHash = (hash: string) => {
   }
 };
 
+const isTermsHash = (hash: string) => {
+  const normalized = hash.replace(/^#/, '').trim().toLowerCase();
+  return normalized === 'terms' || normalized === 'terms-payment';
+};
+
 export default function App() {
   const [currentPath, setCurrentPath] = useState<string>(() =>
     normalizePathname(window.location.pathname)
   );
-  const isTermsPage = currentPath === '/terms';
+  const [currentHash, setCurrentHash] = useState<string>(() => window.location.hash);
+  const isTermsPage = currentPath === '/terms' || isTermsHash(currentHash);
 
   useEffect(() => {
-    const handlePopState = () => {
+    const syncLocation = () => {
       setCurrentPath(normalizePathname(window.location.pathname));
+      setCurrentHash(window.location.hash);
     };
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('popstate', syncLocation);
+    window.addEventListener('hashchange', syncLocation);
+    return () => {
+      window.removeEventListener('popstate', syncLocation);
+      window.removeEventListener('hashchange', syncLocation);
+    };
   }, []);
 
   const navigateToTerms = (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
-    if (normalizePathname(window.location.pathname) !== '/terms') {
-      window.history.pushState({}, '', '/terms');
-      setCurrentPath('/terms');
-    }
+    window.history.pushState({}, '', '/#terms');
+    setCurrentPath('/');
+    setCurrentHash('#terms');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const navigateToHome = (hash?: string) => {
-    const targetUrl = hash ? `/${hash.startsWith('#') ? hash : `#${hash}`}` : '/';
+    const normalizedHash = hash ? (hash.startsWith('#') ? hash : `#${hash}`) : '';
+    const targetUrl = normalizedHash ? `/${normalizedHash}` : '/';
     window.history.pushState({}, '', targetUrl);
     setCurrentPath('/');
-    if (hash) {
-      const targetId = hash.replace(/^#/, '');
+    setCurrentHash(normalizedHash);
+    if (normalizedHash) {
+      const targetId = normalizedHash.replace(/^#/, '');
       window.setTimeout(() => {
         document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
@@ -138,7 +150,7 @@ export default function App() {
     const anchor = (e.target as HTMLElement).closest('a[href^="#"]') as HTMLAnchorElement | null;
     if (!anchor) return;
     const hash = anchor.getAttribute('href');
-    if (hash && hash.startsWith('#')) {
+    if (hash && hash.startsWith('#') && !isTermsHash(hash)) {
       e.preventDefault();
       navigateToHome(hash);
     }
@@ -1852,7 +1864,7 @@ export default function App() {
               Privacy &amp; Policy
             </button>
             <a
-              href="/terms"
+              href="/#terms"
               onClick={navigateToTerms}
               className="hover:text-[var(--text-primary)] transition-colors"
             >

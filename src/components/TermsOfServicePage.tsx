@@ -5,20 +5,21 @@ interface TermsOfServicePageProps {
   onNavigateHome: (hash?: string) => void;
 }
 
-const PAYMENT_SHARE_URL = 'https://www.devsupport.asia/terms#payment';
+const PAYMENT_SHARE_URL = 'https://www.devsupport.asia/#terms-payment';
 
 export default function TermsOfServicePage({ onNavigateHome }: TermsOfServicePageProps) {
   const [copiedPaymentLink, setCopiedPaymentLink] = useState(false);
 
   useEffect(() => {
     const scrollToHash = () => {
-      const hash = window.location.hash.replace(/^#/, '');
-      if (!hash) {
+      const hash = window.location.hash.replace(/^#/, '').toLowerCase();
+      if (!hash || hash === 'terms') {
         window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
 
-      const target = document.getElementById(hash);
+      const targetId = hash === 'terms-payment' ? 'payment' : hash;
+      const target = document.getElementById(targetId);
       if (target) {
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -93,10 +94,10 @@ export default function TermsOfServicePage({ onNavigateHome }: TermsOfServicePag
             </h1>
             <p className="text-sm text-[var(--text-secondary)]">
               <a
-                href="#payment"
+                href="#terms-payment"
                 onClick={(e) => {
                   e.preventDefault();
-                  window.history.replaceState({}, '', '/terms#payment');
+                  window.history.replaceState({}, '', '/#terms-payment');
                   document.getElementById('payment')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
                 className="text-[var(--text-gold)] hover:text-[var(--text-primary)] font-medium transition-colors hover:underline"
