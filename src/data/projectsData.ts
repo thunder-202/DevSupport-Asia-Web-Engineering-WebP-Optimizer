@@ -228,6 +228,17 @@ export const HARDCODED_PROJECTS: PortfolioItem[] = [
     date:'2026-26-11',
     sizeKb:'48.50',
     isPermanent:true,
+   },
+   {
+    id:117,
+    title:'Lumière Studio',
+    category:'Salon and BeautyParlour',
+    description:'Context:A modern beauty salon and spa website featuring a real-time, date-locked appointment booking system and a full dark-mode CMS admin portal for managing services, pricing, schedules, and backups.',
+    liveUrl:'https://lumi-re-studio-62tp.onrender.com/',
+    dataUrl:'https://i.ibb.co.com/wZHVjRBG/optimized-image-1.webp',
+    date:'2026-06-12',
+    sizeKb:'50.58',
+    isPermanent: true,
    }
 ];
 
