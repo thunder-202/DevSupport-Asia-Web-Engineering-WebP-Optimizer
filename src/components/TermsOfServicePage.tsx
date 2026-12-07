@@ -172,10 +172,9 @@ export default function TermsOfServicePage({ onNavigateHome }: TermsOfServicePag
               4. Refund Policy
             </h2>
             <div className="space-y-2.5 text-sm text-[var(--text-secondary)] leading-relaxed">
-              <p>4.1 The advance is non-refundable once development has commenced (it reserves your development slot).</p>
-              <p>4.2 If cancelled before development commences, the advance is refunded minus third-party fees actually incurred.</p>
-              <p>4.3 After ownership transfer, all payments are non-refundable.</p>
-              <p>4.4 If DevSupport Asia cannot deliver agreed scope for reasons within its control, undelivered work is refunded in proportion to work completed.</p>
+              <p>4.1 Cancellation &amp; 30-Minute Refund Window: Once the client confirms project initiation and submits the advance payment, a strict 30-minute cancellation window begins. If cancelled within 30 minutes of project start, the advance payment is refunded minus any third-party transaction or processing fees actually incurred. Once 30 minutes have elapsed and active development is underway, the advance payment becomes 100% non-refundable.</p>
+              <p>4.2 After ownership transfer, all payments are non-refundable.</p>
+              <p>4.3 If DevSupport Asia cannot deliver agreed scope for reasons within its control, undelivered work is refunded in proportion to work completed.</p>
             </div>
           </article>
 
@@ -223,8 +222,9 @@ export default function TermsOfServicePage({ onNavigateHome }: TermsOfServicePag
             <div className="space-y-2.5 text-sm text-[var(--text-secondary)] leading-relaxed">
               <p>8.1 What we collect — Contact details, billing and payment references, technical project assets, and communication logs.</p>
               <p>8.2 Why we collect it — To communicate about projects, invoice and confirm payments, build/deploy/maintain projects, and provide support and resolve disputes.</p>
+              <p>8.3 Project Start &amp; Timestamp Verification: When you confirm a project start, we automatically log the exact submission timestamp and payment reference solely to verify eligibility under our 30-minute cancellation and refund window and to maintain accurate accounting records.</p>
               <p>
-                8.3 Payment data — Payments are processed via third-party providers including Payoneer; we do not store full card or bank details.{' '}
+                8.4 Payment data — Payments are processed via third-party providers including Payoneer; we do not store full card or bank details.{' '}
                 <a
                   href="https://www.payoneer.com/legal/privacy-policy/"
                   target="_blank"
@@ -235,11 +235,11 @@ export default function TermsOfServicePage({ onNavigateHome }: TermsOfServicePag
                 </a>
                 .
               </p>
-              <p>8.4 Sharing — We do not sell, rent, or trade personal information. We share only with payment processors, hosting providers, and authorities where required by law.</p>
-              <p>8.5 Retention — Records are kept for the service relationship plus warranty and legal/accounting periods, then deleted or anonymized.</p>
-              <p>8.6 Security — Access controls and reasonable technical safeguards apply; credentials, keys, code, and logs are restricted to authorized personnel.</p>
-              <p>8.7 International transfers — Data may be transferred to and processed in countries other than yours; reasonable steps are taken to keep transfers protected.</p>
-              <p>8.8 Your rights — You may request access, correction, or deletion via the contact section of our website.</p>
+              <p>8.5 Sharing — We do not sell, rent, or trade personal information. We share only with payment processors, hosting providers, and authorities where required by law.</p>
+              <p>8.6 Retention — Records are kept for the service relationship plus warranty and legal/accounting periods, then deleted or anonymized.</p>
+              <p>8.7 Security — Access controls and reasonable technical safeguards apply; credentials, keys, code, and logs are restricted to authorized personnel.</p>
+              <p>8.8 International transfers — Data may be transferred to and processed in countries other than yours; reasonable steps are taken to keep transfers protected.</p>
+              <p>8.9 Your rights — You may request access, correction, or deletion via the contact section of our website.</p>
             </div>
           </article>
 

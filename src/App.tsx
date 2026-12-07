@@ -2677,16 +2677,13 @@ export default function App() {
                 </div>
                 <div className="space-y-3 p-5 rounded-[12px] bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
                   <p>
-                    <strong className="text-[var(--text-primary)]">Rule 9.</strong> The advance payment is non-refundable once development work has commenced, because it reserves scheduling and development capacity.
+                    <strong className="text-[var(--text-primary)]">Rule 9.</strong> Cancellation &amp; 30-Minute Refund Window: Once the client confirms project initiation and submits the advance payment, a strict 30-minute cancellation window begins. If cancelled within 30 minutes of project start, the advance payment is refunded minus any third-party transaction or processing fees actually incurred. Once 30 minutes have elapsed and active development is underway, the advance payment becomes 100% non-refundable.
                   </p>
                   <p>
-                    <strong className="text-[var(--text-primary)]">Rule 10.</strong> If the client cancels before development work commences, the advance payment is refunded in full, minus any third-party fees actually incurred.
+                    <strong className="text-[var(--text-primary)]">Rule 10.</strong> Once ownership and files have been transferred under Rule 7, all payments are non-refundable.
                   </p>
                   <p>
-                    <strong className="text-[var(--text-primary)]">Rule 11.</strong> Once ownership and files have been transferred under Rule 7, all payments are non-refundable.
-                  </p>
-                  <p>
-                    <strong className="text-[var(--text-primary)]">Rule 12.</strong> If DevSupport Asia cannot deliver the agreed scope for reasons within its control, the client is entitled to a refund of amounts paid for undelivered work, calculated in proportion to the work completed.
+                    <strong className="text-[var(--text-primary)]">Rule 11.</strong> If DevSupport Asia cannot deliver the agreed scope for reasons within its control, the client is entitled to a refund of amounts paid for undelivered work, calculated in proportion to the work completed.
                   </p>
                 </div>
               </div>
@@ -2741,6 +2738,9 @@ export default function App() {
                   </p>
                   <p>
                     <strong className="text-[var(--text-primary)]">Rule 21.</strong> Why we collect it. Contact details — to communicate about projects and handover. Billing references — to invoice and confirm payments. Technical assets — to build, deploy, and maintain the project. Communication logs — to provide support and resolve disputes.
+                  </p>
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Rule 21a.</strong> Project Start &amp; Timestamp Verification: When you confirm a project start, we automatically log the exact submission timestamp and payment reference solely to verify eligibility under our 30-minute cancellation and refund window and to maintain accurate accounting records.
                   </p>
                   <p>
                     <strong className="text-[var(--text-primary)]">Rule 22.</strong> Payment data. Payments are processed through third-party providers, including Payoneer. We do not store full card or bank details ourselves; those providers process data under their own privacy policies, which clients should review.
