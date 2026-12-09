@@ -238,7 +238,18 @@ export const HARDCODED_PROJECTS: PortfolioItem[] = [
     dataUrl:'https://i.ibb.co.com/wZHVjRBG/optimized-image-1.webp',
     date:'2026-06-12',
     sizeKb:'50.58',
-    isPermanent: true,
+    isPermanent:true,
+   },
+   {
+    id:117,
+    title:'Lumire Studio',
+    category:'Salone and BeautyParlour',
+    description:'Context:Full-stack salon website and real-time booking system with automatic time-slot locking, Supabase Auth, Row Level Security, and a live Owner Admin CMS built on React, TypeScript, and PostgreSQL.',
+    liveUrl:'https://lumi-re-studio-62tp.onrender.com/',
+    dataUrl:'https://i.ibb.co.com/hFhtS2fv/optimized-image-1.webp',
+    date:'2026-08-12',
+    sizeKb:'52.5',
+    isPermanent:true,
    }
 ];
 
